@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>News</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ── TOP NAV ── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="site-logo">THE DISPATCH</a>
+      <nav class="header-nav">
+        <a href="#">Home</a>
+        <a href="#" class="active">News</a>
+        <a href="#">About</a>
+      </nav>
+      <button class="owner-toggle" id="ownerToggle">Owner</button>
+    </div>
+  </header>
+
+  <!-- ── HERO LABEL ── -->
+  <section class="page-hero">
+    <div class="hero-inner">
+      <p class="hero-label">Latest updates</p>
+      <h1 class="hero-title">News &amp; Announcements</h1>
+      <p class="hero-sub">Stay up to date with everything happening.</p>
+    </div>
+    <div class="hero-line"></div>
+  </section>
+
+  <!-- ── OWNER LOGIN MODAL ── -->
+  <div class="modal-overlay" id="loginOverlay">
+    <div class="modal">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <p class="modal-label">Owner access</p>
+      <h2 class="modal-title">Sign in</h2>
+      <div class="field-group">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="owner@example.com" autocomplete="email" />
+      </div>
+      <div class="field-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <p class="auth-error" id="authError"></p>
+      <button class="btn-primary full" id="loginSubmit">
+        <span id="loginBtnText">Sign in</span>
+        <span class="spinner" id="loginSpinner"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── ADMIN PANEL (owner only) ── -->
+  <section class="admin-panel" id="adminPanel">
+    <div class="admin-inner">
+      <div class="admin-header">
+        <p class="admin-label">Owner panel</p>
+        <button class="btn-ghost small" id="logoutBtn">Log out</button>
+      </div>
+
+      <!-- Edit warning (shown when editing existing post) -->
+      <div class="edit-banner" id="editBanner" style="display:none">
+        <span>Editing post</span>
+        <button class="btn-ghost tiny" id="cancelEdit">Cancel edit</button>
+      </div>
+
+      <div class="compose-grid">
+        <div class="compose-left">
+          <div class="field-group">
+            <label>Headline</label>
+            <input type="text" id="postTitle" placeholder="Write a compelling headline..." maxlength="120" />
+          </div>
+          <div class="field-group">
+            <label>Content</label>
+            <textarea id="postBody" placeholder="Write your post here. You can go as long as you want." rows="6"></textarea>
+          </div>
+          <div class="compose-actions">
+            <button class="btn-ghost" id="clearBtn">Clear</button>
+            <button class="btn-primary" id="publishBtn">
+              <span id="publishBtnText">Publish</span>
+              <span class="spinner" id="publishSpinner"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="compose-right">
+          <div class="field-group">
+            <label>Image <span class="optional">(optional)</span></label>
+            <div class="image-drop-zone" id="dropZone">
+              <img id="imagePreview" src="" alt="" style="display:none" />
+              <div class="drop-placeholder" id="dropPlaceholder">
+                <div class="drop-icon">↑</div>
+                <p>Drop image here or <label class="file-label" for="imageInput">browse</label></p>
+                <p class="drop-hint">JPG, PNG, WEBP — max 5MB</p>
+              </div>
+              <button class="remove-img-btn" id="removeImg" style="display:none">&times;</button>
+              <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── POSTS FEED ── -->
+  <main class="posts-section">
+    <div class="posts-inner">
+
+      <!-- Loading state -->
+      <div class="loading-state" id="loadingState">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState" style="display:none">
+        <p class="empty-icon">✦</p>
+        <p class="empty-text">No posts yet.</p>
+        <p class="empty-sub">Check back soon.</p>
+      </div>
+
+      <!-- Posts grid -->
+      <div class="posts-grid" id="postsGrid"></div>
+
+    </div>
+  </main>
+
+  <!-- ── POST CARD TEMPLATE ── -->
+  <template id="postTemplate">
+    <article class="post-card">
+      <div class="post-image-wrap">
+        <img class="post-image" src="" alt="" />
+      </div>
+      <div class="post-content">
+        <div class="post-meta">
+          <span class="post-date"></span>
+        </div>
+        <h2 class="post-title"></h2>
+        <p class="post-body-text"></p>
+        <div class="post-admin-actions" style="display:none">
+          <button class="btn-ghost tiny edit-btn">Edit</button>
+          <button class="btn-ghost tiny danger delete-btn">Delete</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <!-- ── DELETE CONFIRM MODAL ── -->
+  <div class="modal-overlay" id="deleteOverlay">
+    <div class="modal small">
+      <p class="modal-label">Confirm</p>
+      <h2 class="modal-title">Delete this post?</h2>
+      <p class="modal-sub">This cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="cancelDelete">Cancel</button>
+        <button class="btn-danger" id="confirmDelete">
+          <span id="deleteBtnText">Delete</span>
+          <span class="spinner" id="deleteSpinner"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="site-logo small">THE DISPATCH</span>
+      <span class="footer-copy">&copy; <span id="footerYear"></span></span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
